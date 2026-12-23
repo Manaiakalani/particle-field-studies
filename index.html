@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="An interactive particle field that ripples around your pointer."
+    />
+    <title>Field Notes — A fluid particle study</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f5f4ef;
+        --ink: #172a3a;
+        --muted: #64727c;
+        --blue: #2865e8;
+        --red: #e85d55;
+        --gold: #e3aa32;
+        --line: rgba(23, 42, 58, 0.13);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        padding: clamp(20px, 5vw, 72px);
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse at 82% 15%, rgba(255, 255, 255, 0.9), transparent 34rem),
+          var(--paper);
+        font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+      }
+
+      main {
+        width: min(1120px, 100%);
+        margin: 0 auto;
+      }
+
+      .masthead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+      }
+
+      .mark {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--ink);
+      }
+
+      .mark::before {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--blue);
+        box-shadow: 7px 0 0 var(--red), 14px 0 0 var(--gold);
+        content: "";
+        margin-right: 14px;
+      }
+
+      .intro {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(210px, 0.48fr);
+        align-items: end;
+        gap: 36px;
+        padding: clamp(42px, 8vw, 86px) 0 34px;
+      }
+
+      .eyebrow {
+        margin: 0 0 16px;
+        color: var(--blue);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.17em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        max-width: 720px;
+        margin: 0;
+        font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+        font-size: clamp(42px, 7vw, 78px);
+        font-weight: 500;
+        letter-spacing: -0.055em;
+        line-height: 0.98;
+      }
+
+      h1 span {
+        color: var(--blue);
+        font-style: italic;
+        font-weight: 400;
+      }
+
+      .instructions {
+        max-width: 290px;
+        margin: 0 0 4px auto;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.65;
+      }
+
+      .stage {
+        position: relative;
+        min-height: min(58vw, 510px);
+        overflow: hidden;
+        border: 1px solid rgba(30, 55, 75, 0.1);
+        border-radius: 5px;
+        background:
+          radial-gradient(ellipse at 50% 50%, rgba(255, 255, 255, 0.97), rgba(235, 239, 244, 0.94) 75%),
+          #eef1f4;
+        box-shadow: 0 24px 70px rgba(33, 54, 72, 0.08);
+        isolation: isolate;
+      }
+
+      canvas {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: pan-y;
+      }
+
+      .stage-caption {
+        position: absolute;
+        z-index: 1;
+        right: 20px;
+        bottom: 17px;
+        left: 20px;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 9px 11px;
+        color: rgba(23, 42, 58, 0.55);
+        background: rgba(245, 244, 239, 0.74);
+        backdrop-filter: blur(7px);
+        font-size: 10px;
+        font-weight: 650;
+        letter-spacing: 0.12em;
+        pointer-events: none;
+        text-transform: uppercase;
+      }
+
+      .stage-caption span:last-child {
+        text-align: right;
+      }
+
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        padding-top: 16px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .variation {
+        margin-top: clamp(90px, 13vw, 150px);
+        padding-top: 28px;
+        border-top: 1px solid var(--line);
+      }
+
+      .variation-heading {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 24px;
+        margin: 0 0 28px;
+      }
+
+      .variation-heading h2 {
+        margin: 0;
+        font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+        font-size: clamp(34px, 5vw, 56px);
+        font-weight: 500;
+        letter-spacing: -0.045em;
+        line-height: 1;
+      }
+
+      .variation-heading p:last-child {
+        max-width: 310px;
+        margin: 0 0 2px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.6;
+      }
+
+      .ag-stage {
+        min-height: min(45vw, 430px);
+        border-color: rgba(32, 46, 65, 0.08);
+        background:
+          radial-gradient(ellipse at 50% 50%, #fff 0%, #f8f9fb 58%, #f0f3f7 100%);
+        box-shadow: 0 20px 60px rgba(33, 54, 72, 0.06);
+      }
+
+      .ag-stage .stage-caption {
+        color: rgba(23, 42, 58, 0.48);
+        background: rgba(255, 255, 255, 0.74);
+      }
+
+      .variation-foot {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        padding-top: 14px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      @media (max-width: 700px) {
+        body {
+          padding: 22px 18px;
+        }
+
+        .masthead {
+          font-size: 9px;
+          letter-spacing: 0.1em;
+        }
+
+        .intro {
+          grid-template-columns: 1fr;
+          gap: 18px;
+          padding-top: 54px;
+        }
+
+        .instructions {
+          max-width: 390px;
+          margin: 0;
+        }
+
+        .stage {
+          min-height: 430px;
+        }
+
+        .variation-heading {
+          align-items: start;
+          flex-direction: column;
+          gap: 14px;
+        }
+
+        .ag-stage {
+          min-height: 360px;
+        }
+
+        .footer {
+          font-size: 11px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="masthead">
+        <span class="mark">Field Notes</span>
+        <span>Interactive study · 01</span>
+      </header>
+
+      <section class="intro" aria-labelledby="title">
+        <div>
+          <p class="eyebrow">A small study in attraction</p>
+          <h1 id="title">A fluid field,<br />under your <span>hand.</span></h1>
+        </div>
+        <p class="instructions" id="interaction-hint">
+          Move your pointer through the particles. A soft pulse gathers around it,
+          then lets the field settle back into place.
+        </p>
+      </section>
+
+      <section class="stage" aria-label="Interactive particle field">
+        <canvas aria-hidden="true"></canvas>
+        <div class="stage-caption" aria-hidden="true">
+          <span>Pointer / particle study</span>
+          <span>Move to disturb</span>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>Blue · vermilion · marigold</span>
+        <span>Motion eases when you leave</span>
+      </footer>
+
+      <section class="variation" aria-labelledby="antigravity-title">
+        <div class="variation-heading">
+          <div>
+            <p class="eyebrow">Variation / 02</p>
+            <h2 id="antigravity-title">The Antigravity field</h2>
+          </div>
+          <p>
+            A denser, calmer constellation. Move through it to send a soft
+            expanding ring through the particles.
+          </p>
+        </div>
+
+        <div class="stage ag-stage" aria-label="Antigravity-inspired interactive particle field">
+          <canvas class="antigravity-canvas" aria-hidden="true"></canvas>
+          <div class="stage-caption" aria-hidden="true">
+            <span>Ambient particle field</span>
+            <span>Move to ripple</span>
+          </div>
+        </div>
+        <div class="variation-foot">
+          <span>Layered noise · spring-like displacement</span>
+          <span>Canvas approximation</span>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const canvas = document.querySelector("canvas");
+        const stage = document.querySelector(".stage");
+        const context = canvas.getContext("2d", { alpha: true });
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const smallScreen = window.matchMedia("(max-width: 700px)");
+        const colors = ["#2865e8", "#e85d55", "#e3aa32", "#7190de"];
+        const pointer = { x: 0.5, y: 0.5, targetX: 0.5, targetY: 0.5, strength: 0, targetStrength: 0 };
+        let particles = [];
+        let width = 0;
+        let height = 0;
+        let pixelRatio = 1;
+        let frame = 0;
+        let elapsed = 0;
+        let previousTime = 0;
+        let inView = true;
+        let pageVisible = !document.hidden;
+        let isPausedForMotion = reducedMotion.matches;
+
+        const random = (min, max) => min + Math.random() * (max - min);
+
+        function createParticles() {
+          const count = smallScreen.matches ? 150 : 310;
+          particles = Array.from({ length: count }, (_, index) => {
+            const angle = Math.random() * Math.PI * 2;
+            const radius = Math.sqrt(Math.random());
+            return {
+              x: Math.random(),
+              y: Math.random(),
+              phase: random(0, Math.PI * 2),
+              speed: random(0.16, 0.54),
+              size: random(1.3, 3.8),
+              length: random(1.1, 2.8),
+              angle,
+              radius,
+              color: colors[index % colors.length],
+              alpha: random(0.38, 0.86),
+            };
+          });
+        }
+
+        function resize() {
+          const bounds = stage.getBoundingClientRect();
+          width = Math.max(1, bounds.width);
+          height = Math.max(1, bounds.height);
+          pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.round(width * pixelRatio);
+          canvas.height = Math.round(height * pixelRatio);
+          context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+          createParticles();
+          draw();
+        }
+
+        function setPointer(event) {
+          const bounds = canvas.getBoundingClientRect();
+          pointer.targetX = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+          pointer.targetY = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+          pointer.targetStrength = 1;
+        }
+
+        function leaveStage() {
+          pointer.targetStrength = 0;
+        }
+
+        function renderParticles(time) {
+          const minDimension = Math.min(width, height);
+          const centerX = pointer.x * width;
+          const centerY = pointer.y * height;
+          const radius = minDimension * (0.18 + Math.sin(time * 1.1) * 0.012);
+
+          for (const particle of particles) {
+            const driftX = Math.sin(time * particle.speed + particle.phase) * 5;
+            const driftY = Math.cos(time * particle.speed * 0.83 + particle.phase) * 5;
+            let x = particle.x * width + driftX;
+            let y = particle.y * height + driftY;
+
+            if (pointer.strength > 0.001) {
+              const dx = x - centerX;
+              const dy = y - centerY;
+              const distance = Math.max(0.001, Math.hypot(dx, dy));
+              const band = Math.exp(-Math.pow((distance - radius) / (minDimension * 0.095), 2));
+              const inner = Math.exp(-Math.pow(distance / (minDimension * 0.14), 2));
+              const ripple = Math.sin(distance * 0.035 - time * 2.2 + particle.phase) * 8;
+              const push = (band * (22 + ripple) - inner * 8) * pointer.strength;
+              x += (dx / distance) * push;
+              y += (dy / distance) * push;
+            }
+
+            const sway = Math.sin(time * 0.6 + particle.phase) * 0.12;
+            const angle = particle.angle + sway;
+            const size = particle.size * (1 + pointer.strength * 0.5 *
+              Math.exp(-Math.pow((Math.hypot(x - centerX, y - centerY) - radius) / (minDimension * 0.1), 2)));
+
+            context.save();
+            context.translate(x, y);
+            context.rotate(angle);
+            context.globalAlpha = particle.alpha;
+            context.fillStyle = particle.color;
+            context.shadowColor = particle.color;
+            context.shadowBlur = size * 2.2;
+            context.beginPath();
+            context.ellipse(0, 0, size * particle.length, size, 0, 0, Math.PI * 2);
+            context.fill();
+            context.restore();
+          }
+        }
+
+        function draw() {
+          if (!width || !height) return;
+          context.clearRect(0, 0, width, height);
+
+          if (pointer.strength > 0.01) {
+            const glowRadius = Math.min(width, height) * 0.29;
+            const glow = context.createRadialGradient(
+              pointer.x * width, pointer.y * height, 0,
+              pointer.x * width, pointer.y * height, glowRadius
+            );
+            glow.addColorStop(0, `rgba(51, 105, 220, ${0.08 * pointer.strength})`);
+            glow.addColorStop(0.58, `rgba(232, 93, 85, ${0.035 * pointer.strength})`);
+            glow.addColorStop(1, "rgba(255, 255, 255, 0)");
+            context.fillStyle = glow;
+            context.fillRect(0, 0, width, height);
+          }
+
+          renderParticles(elapsed);
+        }
+
+        function animate(now) {
+          frame = 0;
+          if (!inView || !pageVisible || isPausedForMotion) return;
+
+          const delta = Math.min((now - (previousTime || now)) / 1000, 0.04);
+          previousTime = now;
+          elapsed += delta;
+
+          const easing = 1 - Math.pow(0.001, delta);
+          pointer.x += (pointer.targetX - pointer.x) * easing;
+          pointer.y += (pointer.targetY - pointer.y) * easing;
+          pointer.strength += (pointer.targetStrength - pointer.strength) * Math.min(1, delta * 5);
+
+          draw();
+          frame = requestAnimationFrame(animate);
+        }
+
+        function start() {
+          if (frame || !inView || !pageVisible || isPausedForMotion) return;
+          previousTime = 0;
+          frame = requestAnimationFrame(animate);
+        }
+
+        function stop() {
+          if (frame) cancelAnimationFrame(frame);
+          frame = 0;
+        }
+
+        canvas.addEventListener("pointermove", setPointer, { passive: true });
+        canvas.addEventListener("pointerdown", setPointer, { passive: true });
+        canvas.addEventListener("pointerleave", leaveStage, { passive: true });
+        canvas.addEventListener("pointercancel", leaveStage, { passive: true });
+
+        document.addEventListener("visibilitychange", () => {
+          pageVisible = !document.hidden;
+          pageVisible ? start() : stop();
+        });
+
+        reducedMotion.addEventListener("change", (event) => {
+          isPausedForMotion = event.matches;
+          if (isPausedForMotion) {
+            pointer.targetStrength = 0;
+            pointer.strength = 0;
+            elapsed = 0;
+            stop();
+            draw();
+          } else {
+            start();
+          }
+        });
+
+        smallScreen.addEventListener("change", resize);
+        new ResizeObserver(resize).observe(stage);
+        new IntersectionObserver(([entry]) => {
+          inView = entry.isIntersecting;
+          inView ? start() : stop();
+        }, { rootMargin: "100px" }).observe(stage);
+
+        resize();
+        if (isPausedForMotion) draw();
+        else start();
+      })();
+
+      (() => {
+        const canvas = document.querySelector(".antigravity-canvas");
+        const stage = canvas.closest(".stage");
+        const context = canvas.getContext("2d", { alpha: true });
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const smallScreen = window.matchMedia("(max-width: 700px)");
+        const colors = ["#2864ed", "#ed5e59", "#e7ae3a", "#547ee2"];
+        const pointer = { x: 0.5, y: 0.5, targetX: 0.5, targetY: 0.5, strength: 0, targetStrength: 0 };
+        let particles = [];
+        let width = 0;
+        let height = 0;
+        let pixelRatio = 1;
+        let frame = 0;
+        let elapsed = 0;
+        let previousTime = 0;
+        let inView = true;
+        let pageVisible = !document.hidden;
+        let isPausedForMotion = reducedMotion.matches;
+
+        const random = (min, max) => min + Math.random() * (max - min);
+
+        function createParticles() {
+          const spacing = smallScreen.matches ? 29 : 26;
+          const columns = Math.max(1, Math.floor(width / spacing));
+          const rows = Math.max(1, Math.floor(height / spacing));
+          const count = Math.min(900, columns * rows);
+          particles = Array.from({ length: count }, (_, index) => {
+            const column = index % columns;
+            const row = Math.floor(index / columns);
+            return {
+              x: (column + random(0.18, 0.82)) / columns,
+              y: (row + random(0.18, 0.82)) / rows,
+              phase: random(0, Math.PI * 2),
+              scale: random(0.65, 1.35),
+              length: random(1.15, 2.45),
+              color: colors[Math.floor(Math.random() * colors.length)],
+              alpha: random(0.42, 0.9),
+            };
+          });
+        }
+
+        function resize() {
+          const bounds = stage.getBoundingClientRect();
+          width = Math.max(1, bounds.width);
+          height = Math.max(1, bounds.height);
+          pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.round(width * pixelRatio);
+          canvas.height = Math.round(height * pixelRatio);
+          context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+          createParticles();
+          draw();
+        }
+
+        function setPointer(event) {
+          const bounds = canvas.getBoundingClientRect();
+          pointer.targetX = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+          pointer.targetY = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+          pointer.targetStrength = 1;
+        }
+
+        function leaveStage() {
+          pointer.targetStrength = 0;
+        }
+
+        function draw() {
+          if (!width || !height) return;
+          context.clearRect(0, 0, width, height);
+
+          const minDimension = Math.min(width, height);
+          const centerX = pointer.x * width;
+          const centerY = pointer.y * height;
+          const ringRadius = minDimension * (0.176 + Math.sin(elapsed * 1.2) * 0.018);
+          const ringWidth = minDimension * 0.09;
+
+          for (const particle of particles) {
+            const baseX = particle.x * width;
+            const baseY = particle.y * height;
+            const slowTime = elapsed * 0.34;
+            const noiseX =
+              Math.sin(baseX * 0.018 + slowTime + particle.phase) * 3.2 +
+              Math.cos(baseY * 0.025 - slowTime * 0.8) * 1.8;
+            const noiseY =
+              Math.cos(baseY * 0.02 + slowTime + particle.phase) * 3.2 +
+              Math.sin(baseX * 0.023 - slowTime * 0.7) * 1.8;
+            let x = baseX + noiseX;
+            let y = baseY + noiseY;
+
+            if (pointer.strength > 0.001) {
+              const dx = x - centerX;
+              const dy = y - centerY;
+              const distance = Math.max(0.001, Math.hypot(dx, dy));
+              const ring = Math.exp(-Math.pow((distance - ringRadius) / ringWidth, 2));
+              const core = Math.exp(-Math.pow(distance / (ringRadius * 0.72), 2));
+              const turbulence =
+                Math.sin(baseX * 0.08 + baseY * 0.07 + elapsed * 1.7 + particle.phase) * 5;
+              const push = (ring * (17 + turbulence) - core * 3.4) * pointer.strength;
+              x += (dx / distance) * push;
+              y += (dy / distance) * push;
+            }
+
+            const dx = x - centerX;
+            const dy = y - centerY;
+            const distance = Math.hypot(dx, dy);
+            const highlight = pointer.strength *
+              Math.exp(-Math.pow((distance - ringRadius) / (ringWidth * 1.15), 2));
+            const wobble = Math.sin(elapsed * 0.8 + particle.phase) * 0.13;
+            const size = (1.45 + highlight * 1.15) * particle.scale;
+
+            context.save();
+            context.translate(x, y);
+            context.rotate(Math.atan2(dy, dx) + wobble);
+            context.globalAlpha = Math.min(1, particle.alpha + highlight * 0.1);
+            context.fillStyle = particle.color;
+            context.shadowColor = particle.color;
+            context.shadowBlur = 4 + highlight * 5;
+            context.beginPath();
+            context.ellipse(0, 0, size * particle.length, size, 0, 0, Math.PI * 2);
+            context.fill();
+            context.restore();
+          }
+        }
+
+        function animate(now) {
+          frame = 0;
+          if (!inView || !pageVisible || isPausedForMotion) return;
+
+          const delta = Math.min((now - (previousTime || now)) / 1000, 0.04);
+          previousTime = now;
+          elapsed += delta;
+          const easing = 1 - Math.pow(0.001, delta);
+          pointer.x += (pointer.targetX - pointer.x) * easing;
+          pointer.y += (pointer.targetY - pointer.y) * easing;
+          pointer.strength += (pointer.targetStrength - pointer.strength) * Math.min(1, delta * 3.5);
+
+          draw();
+          frame = requestAnimationFrame(animate);
+        }
+
+        function start() {
+          if (frame || !inView || !pageVisible || isPausedForMotion) return;
+          previousTime = 0;
+          frame = requestAnimationFrame(animate);
+        }
+
+        function stop() {
+          if (frame) cancelAnimationFrame(frame);
+          frame = 0;
+        }
+
+        canvas.addEventListener("pointermove", setPointer, { passive: true });
+        canvas.addEventListener("pointerdown", setPointer, { passive: true });
+        canvas.addEventListener("pointerleave", leaveStage, { passive: true });
+        canvas.addEventListener("pointercancel", leaveStage, { passive: true });
+        document.addEventListener("visibilitychange", () => {
+          pageVisible = !document.hidden;
+          pageVisible ? start() : stop();
+        });
+        reducedMotion.addEventListener("change", (event) => {
+          isPausedForMotion = event.matches;
+          if (isPausedForMotion) {
+            pointer.targetStrength = 0;
+            pointer.strength = 0;
+            elapsed = 0;
+            stop();
+            draw();
+          } else {
+            start();
+          }
+        });
+        smallScreen.addEventListener("change", resize);
+        new ResizeObserver(resize).observe(stage);
+        new IntersectionObserver(([entry]) => {
+          inView = entry.isIntersecting;
+          inView ? start() : stop();
+        }, { rootMargin: "100px" }).observe(stage);
+
+        resize();
+        if (isPausedForMotion) draw();
+        else start();
+      })();
+    </script>
+  </body>
+</html>
