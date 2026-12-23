@@ -5,9 +5,9 @@ HTML, CSS, and Canvas 2D.
 
 ## Demos
 
-- **Fluid field** — a loose, colorful cloud that gathers and disperses around
+- **Fluid field**: a loose, colorful cloud that gathers and disperses around
   the pointer.
-- **Antigravity field** — a denser constellation with ambient motion and a
+- **Antigravity field**: a denser constellation with ambient motion and a
   cursor-driven ripple, inspired by the visual effect on Google Antigravity.
 
 The Antigravity-inspired demo is an independent Canvas 2D approximation. It
