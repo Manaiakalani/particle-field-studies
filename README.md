@@ -50,6 +50,10 @@ There is no automated test suite or CI workflow in this repository. The page has
 - **Pointer effects stop near the edges**: the effect follows pointer coordinates inside each canvas and eases back to rest on `pointerleave`; leaving the stage intentionally settles the field.
 - **Scope**: this is a visual study, not a configurable library. Particle counts, colors, and motion constants are inline in `index.html`.
 
+## Contributing
+
+Issues and pull requests are welcome. There is no build step — open `index.html`, make your change, and check both studies with mouse and touch.
+
 ## License
 
 MIT. See [LICENSE](./LICENSE).
