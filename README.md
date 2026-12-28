@@ -1,4 +1,20 @@
-# Particle Field Studies
+<div align="center">
+  <img src="assets/logo.svg" alt="Particle Field Studies logo" width="96" />
+  <h1>Particle Field Studies</h1>
+  <p><strong>Two pointer-reactive Canvas 2D particle studies in one dependency-free HTML file.</strong></p>
+  <p>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-2865e8" alt="MIT license" /></a>
+    <img src="https://img.shields.io/badge/built%20with-Canvas%202D-e85d55" alt="Built with Canvas 2D" />
+    <img src="https://img.shields.io/badge/dependencies-none-e3aa32" alt="No dependencies" />
+  </p>
+  <p>
+    <a href="#demos">Demos</a> ·
+    <a href="#run-locally">Run locally</a> ·
+    <a href="#features">Features</a> ·
+    <a href="#license">License</a>
+  </p>
+  <img src="assets/hero.png" alt="Particle Field Studies page showing the fluid field study" width="800" />
+</div>
 
 Two self-contained experiments in pointer-reactive particles, built with plain HTML, CSS, and Canvas 2D. Everything lives in one `index.html`: no dependencies, no build step, and no network requests.
 
@@ -8,6 +24,10 @@ Two self-contained experiments in pointer-reactive particles, built with plain H
 - **Antigravity field**: a denser constellation arranged on a spacing grid (up to 900 points), with layered ambient motion and a cursor-driven ripple. The Antigravity-inspired demo is an independent Canvas 2D approximation. It does not use Antigravity's source code or require Three.js.
 
 Both fields use blue, vermilion, and marigold palettes on a warm paper background, with the page copy, captions, and footer describing each study.
+
+<p align="center">
+  <img src="assets/antigravity-field.png" alt="The Antigravity field variation with its cursor-driven ripple" width="800" />
+</p>
 
 ## Run locally
 
@@ -32,6 +52,7 @@ python3 -m http.server 8000
 
 ```
 .
+├── assets/      # Logo and README screenshots
 ├── index.html   # Markup, CSS, and both Canvas 2D studies
 ├── LICENSE      # MIT license
 └── README.md
@@ -52,7 +73,7 @@ There is no automated test suite or CI workflow in this repository. The page has
 
 ## Contributing
 
-Issues and pull requests are welcome. There is no build step — open `index.html`, make your change, and check both studies with mouse and touch.
+Issues and pull requests are welcome. There is no build step. Open `index.html`, make your change, and check both studies with mouse and touch.
 
 ## License
 
